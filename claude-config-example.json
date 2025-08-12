@@ -1,0 +1,6 @@
+{
+  "name": "gtd-server",
+  "command": "node",
+  "args": ["index.js"],
+  "cwd": "/home/alex/code/gtd-mcp-server"
+}

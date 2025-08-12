@@ -1,0 +1,17 @@
+{
+  "name": "gtd-mcp-server",
+  "version": "1.0.0",
+  "description": "Minimal MCP server for GTD-style project and task management",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "uuid": "^9.0.0"
+  },
+  "keywords": ["mcp", "gtd", "productivity", "task-management"],
+  "author": "",
+  "license": "MIT"
+}
