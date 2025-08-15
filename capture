@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { db } from './src/storage/database.js';
+import { InboxItem } from './src/models/inbox.js';
+
+async function main() {
+  try {
+    // Get content from command line arguments
+    const content = process.argv.slice(2).join(' ');
+    
+    if (!content.trim()) {
+      console.error('Usage: capture <content to capture>');
+      console.error('Example: capture "Review quarterly reports"');
+      process.exit(1);
+    }
+
+    // Initialize database
+    await db.init();
+    
+    // Create and add inbox item
+    const item = new InboxItem(content);
+    await db.addInboxItem(item);
+    
+    console.log(`✅ Captured to inbox: "${content}"`);
+    console.log(`ID: ${item.id}`);
+    
+  } catch (error) {
+    console.error('❌ Failed to capture item:', error.message);
+    process.exit(1);
+  }
+}
+
+main();

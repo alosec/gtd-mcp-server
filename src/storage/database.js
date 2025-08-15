@@ -1,11 +1,24 @@
 import fs from 'fs/promises';
 import path from 'path';
+import os from 'os';
 import { InboxItem } from '../models/inbox.js';
 import { Project } from '../models/project.js';
 import { Action } from '../models/action.js';
 
+function getDataDirectory() {
+  // Check for environment variable override first
+  if (process.env.GTD_DATA_DIR) {
+    return process.env.GTD_DATA_DIR;
+  }
+  
+  // Use XDG Base Directory specification for Linux/Unix
+  const homeDir = os.homedir();
+  const xdgDataHome = process.env.XDG_DATA_HOME || path.join(homeDir, '.local', 'share');
+  return path.join(xdgDataHome, 'gtd-mcp');
+}
+
 class Database {
-  constructor(dataDir = './data') {
+  constructor(dataDir = getDataDirectory()) {
     this.dataDir = dataDir;
     this.inboxFile = path.join(dataDir, 'inbox.json');
     this.projectsFile = path.join(dataDir, 'projects.json');
@@ -13,10 +26,17 @@ class Database {
   }
 
   async init() {
-    await fs.mkdir(this.dataDir, { recursive: true });
-    await this.ensureFile(this.inboxFile, []);
-    await this.ensureFile(this.projectsFile, []);
-    await this.ensureFile(this.actionsFile, []);
+    try {
+      await fs.mkdir(this.dataDir, { recursive: true });
+      console.log(`GTD MCP Server: Using data directory: ${this.dataDir}`);
+      await this.ensureFile(this.inboxFile, []);
+      await this.ensureFile(this.projectsFile, []);
+      await this.ensureFile(this.actionsFile, []);
+      await this.migrateToHierarchicalProjects();
+    } catch (error) {
+      console.error(`GTD MCP Server: Failed to initialize data directory: ${error.message}`);
+      throw error;
+    }
   }
 
   async ensureFile(filePath, defaultData) {
@@ -121,6 +141,30 @@ class Database {
     const actions = await this.readJSON(this.actionsFile);
     const filtered = actions.filter(action => action.id !== id);
     await this.writeJSON(this.actionsFile, filtered);
+  }
+
+  async migrateToHierarchicalProjects() {
+    try {
+      const projects = await this.readJSON(this.projectsFile);
+      let migrated = false;
+      
+      for (const project of projects) {
+        if (!project.hasOwnProperty('parentId')) {
+          project.parentId = null;
+          project.children = [];
+          project.level = 0;
+          migrated = true;
+        }
+      }
+      
+      if (migrated) {
+        await this.writeJSON(this.projectsFile, projects);
+        console.log('✅ Projects migrated to hierarchical structure');
+      }
+    } catch (error) {
+      console.error('❌ Migration failed:', error);
+      throw error;
+    }
   }
 }
 

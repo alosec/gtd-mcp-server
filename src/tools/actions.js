@@ -25,6 +25,10 @@ export const actionTools = [
         due: {
           type: 'string',
           description: 'Due date in ISO format (optional)'
+        },
+        notes: {
+          type: 'string',
+          description: 'Notes for the action (optional)'
         }
       },
       required: ['title']
@@ -110,9 +114,9 @@ export async function handleActionTool(name, args) {
 }
 
 async function addAction(args) {
-  const { title, context = '@computer', projectId, due } = args;
+  const { title, context = '@computer', projectId, due, notes = '' } = args;
   
-  const action = new Action(title, context, projectId);
+  const action = new Action(title, context, projectId, notes);
   
   if (due) {
     action.setDue(due);
@@ -131,12 +135,13 @@ async function addAction(args) {
   
   const projectText = projectId ? ` (Project: ${projectId.slice(0, 8)})` : '';
   const dueText = due ? ` Due: ${new Date(due).toLocaleDateString()}` : '';
+  const notesText = notes ? `\nNotes: ${notes}` : '';
   
   return {
     content: [
       {
         type: 'text',
-        text: `✅ Created action: "${title}" ${context}${projectText}${dueText}\nID: ${action.id}`
+        text: `✅ Created action: "${title}" ${context}${projectText}${dueText}${notesText}\nID: ${action.id}`
       }
     ]
   };
